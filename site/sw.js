@@ -1,52 +1,15 @@
-const CACHE_NAME = "tripmarking-v41-eeat";
-const LOCAL_ASSETS = [
-  "/",
-  "/assets/site.css?v=20261026b",
-  "/assets/quote-request-20261026b.js",
-  "/assets/quote-compare-20261026b.js",
-  "/assets/icon.svg?v=20261026",
-  "/manifest.webmanifest"
-];
-
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(LOCAL_ASSETS)));
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== location.origin) return;
-  if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
-
-  if (event.request.mode === "navigate") {
-    event.respondWith(fetch(event.request).catch(() => new Response("오프라인 상태입니다.", {
-      status: 503,
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
-    })));
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (response.ok && (url.pathname.startsWith("/assets/") || url.pathname === "/manifest.webmanifest")) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => {
-        throw new Error("offline");
-      });
-    })
-  );
+// 앱 파일은 기기에 두고, 본 지도 조각은 2,000장까지 남긴다. 신호가 없는 산속에서도 본 자리는 열린다.
+const SHELL = 'tm-eba9652142', FILES = ["/","/assets/app-e6bc82f39e.js","/data/places.json?v=b651555d","/data/adm.json?v=b651555d"], TILES = 'tm-tiles', MAX = 2000; let n = 0;
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES))); });
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== SHELL && x !== TILES).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+const keep = async (name, req, res) => { const c = await caches.open(name); await c.put(req, res); if (name === TILES && ++n % 100 === 0) { const k = await c.keys(); for (let i = 0; i < k.length - MAX; i++) await c.delete(k[i]); } };
+self.addEventListener('fetch', (e) => {
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
+  if (u.host === 'xdworld.vworld.kr') return e.respondWith(caches.open(TILES).then((c) => c.match(r.url)).then((hit) => {
+    const old = hit && Date.now() - Date.parse(hit.headers.get('date') || 0) > 30 * 864e5; if (hit && !old) return hit;
+    return fetch(r).then((x) => { if (x.ok) e.waitUntil(keep(TILES, r.url, x.clone())); return x; }).catch((x) => { if (hit) return hit; throw x; });
+  }));
+  if (u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  if (r.mode === 'navigate') { if (u.pathname === '/' || u.pathname.startsWith('/spot/')) e.respondWith(fetch(r).catch(() => caches.match('/'))); return; }
+  if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/data/')) e.respondWith(caches.match(r).then((hit) => hit || fetch(r).then((x) => { if (x.ok) e.waitUntil(keep(SHELL, r, x.clone())); return x; })));
 });

@@ -1,3 +1,8 @@
 name = "saferoute"
 compatibility_date = "2026-08-13"
 pages_build_output_dir = "site"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tripmarking"
+database_id = "cbfdc7dc-a7aa-4ab0-8391-7675c18c5941"

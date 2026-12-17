@@ -10,12 +10,13 @@ const REDIRECT_HOSTS = new Set([
 const EXACT_LEGACY_REDIRECTS = new Map([
   ["/review-readiness/", "/about/"],
   ["/travel/about/", "/about/"],
-  ["/editorial-policy/", "/editorial/"]
+  ["/editorial-policy/", "/sources/"],
+  ["/editorial/", "/sources/"],
+  ["/corrections/", "/contact/"]
 ]);
 
 // The former overseas travel theft/scam map and its articles were retired on
-// 2026-10-26. They contradict the current farm-machinery transport purpose and
-// have no equivalent page, so they answer 410 Gone with a short notice.
+// 2026-10-26 and have no equivalent page, so they answer 410 Gone with a short notice.
 const RETIRED_PREFIXES = ["/travel", "/cities", "/guides", "/guide", "/spots", "/field-notes", "/barcelona"];
 const RETIRED_EXACT = new Set([
   "/paris-pickpocket-guide/",
@@ -59,10 +60,6 @@ export async function onRequest(context) {
 
   if (isRetiredPath(url.pathname)) return retiredResponse();
 
-  if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-    return jsonNotFound();
-  }
-
   const response = await context.next();
   if (response.status !== 404) return response;
 
@@ -84,21 +81,17 @@ function retiredResponse() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>종료된 해외여행 안전 자료 - 농기계 탁송 견적 비교</title>
+<title>끝난 해외여행 안전 자료 - 트립마킹</title>
 <meta name="robots" content="noindex, follow">
-<link rel="icon" href="/assets/icon.svg?v=20261026" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css?v=20261026b">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/page.css">
 </head>
 <body>
-<main id="main" class="narrow page">
-<p class="eyebrow">410 · 종료된 페이지</p>
+<main class="doc">
 <h1>이 해외여행 안전 자료는 종료되었습니다</h1>
-<p>tripmarking.com은 지금 중고 농기계 탁송 견적을 정리하고 비교하는 <strong>농기계 탁송 견적 비교</strong>로 운영됩니다. 이전의 해외여행 도난·스캠 지도와 도시·장소별 글은 2026년 10월 26일에 모두 종료했습니다.</p>
+<p>트립마킹은 이제 우리나라의 동굴·폐가·빈집처럼 탐사할 곳을 지도에 찍고 메모로 남기는 사이트입니다. 예전의 해외여행 도난·사기 지도와 글은 2026년 10월 26일에 모두 닫았습니다.</p>
 <p>해외여행 안전 정보는 <a href="https://www.0404.go.kr/">외교부 해외안전여행</a>에서 확인하세요.</p>
-<div class="btn-row">
-<a class="btn btn-primary" href="/">농기계 탁송 견적 비교 홈</a>
-<a class="btn btn-secondary" href="/about/">사이트 소개와 변경 이력</a>
-</div>
+<p><a href="/">탐사 지도 열기</a></p>
 </main>
 </body>
 </html>`;
@@ -107,17 +100,6 @@ function retiredResponse() {
     headers: {
       ...NO_STORE_HEADERS,
       "Content-Type": "text/html; charset=utf-8",
-      "X-Content-Type-Options": "nosniff"
-    }
-  });
-}
-
-function jsonNotFound() {
-  return new Response(JSON.stringify({ ok: false, error: "not found" }), {
-    status: 404,
-    headers: {
-      ...NO_STORE_HEADERS,
-      "Content-Type": "application/json; charset=utf-8",
       "X-Content-Type-Options": "nosniff"
     }
   });
