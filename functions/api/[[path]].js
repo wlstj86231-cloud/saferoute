@@ -1,6 +1,6 @@
 // 제보·메모 저장소. 가입이 없으므로 글마다 지우기 열쇠(token)를 쓴 사람의 브라우저에만 준다.
 // 접속 주소(IP)는 그대로 저장하지 않는다. 날마다 바뀌는 임의 값과 섞은 해시만 저장하고, 그 값은 이틀 뒤 지운다.
-import { findRegion, KINDS, TUNNEL, refuse } from '../../src/geo.js';
+import { findRegion, REPORT, TUNNEL, refuse } from '../../src/geo.js';
 
 const DAY = 86400000, HIDE_AT = 3, LIMIT = { spots: 15, memos: 80, flags: 30 };
 const out = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff', ...h } });
@@ -38,7 +38,7 @@ export async function onRequest({ request: req, env, params }) {
     }
     if (a === 'spots' && !id && m === 'POST') {
       let kind = body.kind; const lat = +body.lat, lng = +body.lng;
-      if (!Number.isInteger(kind) || !KINDS[kind]) throw new Bad('어떤 곳인지 골라 주세요.'); if (!(lat > 32 && lat < 39.5 && lng > 123 && lng < 133)) throw new Bad('우리나라 땅 위를 골라 주세요.');
+      if (!Number.isInteger(kind) || kind < 0 || kind >= REPORT) throw new Bad('어떤 곳인지 골라 주세요.'); if (!(lat > 32 && lat < 39.5 && lng > 123 && lng < 133)) throw new Bad('우리나라 땅 위를 골라 주세요.');
       const name = text(body.name, 2, 30, '이름').replace(/\n/g, ' '), memo = text(body.body, 5, 1500, '메모'), nick = text(body.nick, 0, 12, '별명').replace(/\n/g, ' '), no = refuse(name + '\n' + memo + '\n' + nick); if (no) throw new Bad(no);
       if (TUNNEL.test(name + memo)) kind = 4;                       // 확인할 수 없는 이야기는 메모로만 둔다
       const addr = await findRegion(await asset(env, url, '/data/adm.json'), (c) => asset(env, url, `/data/adm/${c}.json`), lat, lng); if (!addr) throw new Bad('우리나라 땅 위를 골라 주세요.');
@@ -46,7 +46,7 @@ export async function onRequest({ request: req, env, params }) {
       await db.prepare('INSERT INTO spots(id,kind,lat,lng,name,body,nick,addr,token,ip,at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(nid, kind, ...p, name, memo, nick, addr, await sha(token), ip, Date.now()).run();
       return out({ id: nid, token, kind, lat: p[0], lng: p[1] }, 201);
     }
-    if (a === 'spots' && /^[uko][\w-]{1,40}$/.test(id || '')) {
+    if (a === 'spots' && /^[ukod][\w-]{1,40}$/.test(id || '')) {
       if (!sub && m === 'GET') {
         const [s, l] = await db.batch([db.prepare('SELECT id,kind,lat,lng,name,body,nick,addr,at FROM spots WHERE id=? AND hide=0').bind(id), db.prepare('SELECT id,body,nick,at FROM memos WHERE spot=? AND hide=0 ORDER BY id LIMIT 300').bind(id)]);
         if (id[0] === 'u' && !s.results[0]) return out({ error: '없는 곳입니다.' }, 404); return out({ spot: s.results[0] || null, memos: l.results });

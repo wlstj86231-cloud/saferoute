@@ -166,7 +166,7 @@ export class TripMap {
   drawLabels(lab) {
     const g = this.g, box = []; g.font = '600 12px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round'; g.lineWidth = 3.5;
     for (const [X, Y, p] of lab) {
-      const t = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name, W = (p.lw ||= g.measureText(t).width) / 2 + 3, y = Y + 12;
+      const t = (p.lb ||= ((n) => (n.length > 14 ? n.slice(0, 13) + '…' : n))(p.name.replace(/ 유물 출토지$/, ''))), W = (p.lw ||= g.measureText(t).width) / 2 + 3, y = Y + 12;
       if (box.some((b) => X - W < b[2] && X + W > b[0] && y < b[3] && y + 15 > b[1])) continue;
       box.push([X - W, y, X + W, y + 15]); g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(t, X, y); g.fillStyle = '#17211b'; g.fillText(t, X, y);
     }

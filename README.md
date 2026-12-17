@@ -8,6 +8,7 @@
 - `src/pages.mjs` 안내 글, `src/index.html`·`app.css`·`page.css` 모양
 - `functions/api/[[path]].js` 제보·메모·신고·관리, `functions/spot/[id].js` 장소별 페이지, `schema.sql` D1 표
 - `scripts/build-data.py` 공개 자료를 `site/data/`로 줄임(원본은 `data-src/`, 깃에 없음)
+- `scripts/build-digs.py` 유물 나온 곳(`data-src/digs.json`)과 이름난 곳·보물 소문(`src/picks.json`)을 `site/data/digs.json`, `site/data/d/`로 묶음
 - `site/agri/` 예전 농기계 탁송 견적 도구. 자매 사이트가 링크하므로 남겨 둔다
 
 ## 명령

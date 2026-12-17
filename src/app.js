@@ -5,8 +5,8 @@ import { VWORLD_KEY } from './config.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const COLOR = ['#1f2d27', '#b3301a', '#b87400', '#0b6f69', '#2f5fc4'];
-const ICON = ['M5 20v-7a7 7 0 0 1 14 0v7h-4.4v-5.6a2.6 2.6 0 0 0-5.2 0V20z', 'M3.6 11.4 12 4.6l3 2.4-2 3 2.6 2.6L14 16l2 4H5.6v-7.4zM17 8.6l3.4 2.8-2 1.2V20h-1.2l-1.4-4 1.6-3.6-2-2.2z', 'M12 4.6l8.4 6.8-2 1.2V20H5.6v-7.4l-2-1.2zM9.6 12.6V16h4.8v-3.4z', '', 'M6 6.4h12v2.2H6zM6 10.9h12v2.2H6zM6 15.4h7.6v2.2H6z'];
+const COLOR = ['#1f2d27', '#b3301a', '#b87400', '#0b6f69', '#2f5fc4', '#6f3aa0', '#b01f66'];
+const ICON = ['M5 20v-7a7 7 0 0 1 14 0v7h-4.4v-5.6a2.6 2.6 0 0 0-5.2 0V20z', 'M3.6 11.4 12 4.6l3 2.4-2 3 2.6 2.6L14 16l2 4H5.6v-7.4zM17 8.6l3.4 2.8-2 1.2V20h-1.2l-1.4-4 1.6-3.6-2-2.2z', 'M12 4.6l8.4 6.8-2 1.2V20H5.6v-7.4l-2-1.2zM9.6 12.6V16h4.8v-3.4z', '', 'M6 6.4h12v2.2H6zM6 10.9h12v2.2H6zM6 15.4h7.6v2.2H6z', 'M8.4 3.6h7.2v2.2l-1.3 1.7c2.8 1 4.5 3.1 4.5 5.8 0 3-1.5 5.3-3.4 7.1H8.6c-1.9-1.8-3.4-4.1-3.4-7.1 0-2.7 1.7-4.8 4.5-5.8L8.4 5.8zM7.3 12.3v1.9h9.4v-1.9z', 'M7.2 5h9.6l4.2 5.2L12 20.4 3 10.2zM8.3 11.1l3.7 5.6 3.7-5.6z'];
 const svgIcon = (k) => (k === 3 ? '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="18.4" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">?</text></svg>' : `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICON[k]}"/></svg>`);
 const phone = () => innerWidth < 820;
 
@@ -14,7 +14,7 @@ const phone = () => innerWidth < 820;
 const json = (u, o) => fetch(u, o).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '지금은 연결할 수 없습니다.'); return d; });
 const V = document.documentElement.dataset.v, once = new Map();
 const data = (n) => { if (!once.has(n)) { const p = json(`/data/${n}.json?v=${V}`); p.catch(() => once.delete(n)); once.set(n, p); } return once.get(n); };
-const bucket = (id) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 32; };
+const bucket = (id, n = 32) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; };
 const region = async (lat, lng) => findRegion(await data('adm'), (c) => data('adm/' + c), lat, lng);
 let jn = 0;
 const vworld = (path, q) => new Promise((ok, no) => {
@@ -72,7 +72,7 @@ function refresh() { const l = [...all.values()]; map.setPoints(filter.size ? l.
 async function loadPlaces() {
   const seeds = data('places').then((l) => { for (const [id, k, la, lo, n, lim] of l) put(id, k, la, lo, n, { lim }); refresh(); });
   const users = json('/api/spots').then((l) => { for (const [id, k, la, lo, n, memos, at] of l.spots) put(id, k, la, lo, n, { memos, at, user: 1 }); refresh(); recent(); }).catch(() => recent(true));
-  await Promise.allSettled([seeds, users]);
+  await seeds.catch(() => {}); (window.requestIdleCallback || setTimeout)(() => data('digs').then((l) => { for (const [id, k, la, lo, n, c] of l) put(id, k, la, lo, n, { digs: c }); refresh(); }).catch(() => {})); await users;   // 유물 나온 곳은 첫 화면이 그려진 뒤에
 }
 const ago = (t) => { const m = (Date.now() - t) / 60000; return m < 1 ? '방금' : m < 60 ? Math.floor(m) + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : m < 43200 ? Math.floor(m / 1440) + '일 전' : new Date(t).toLocaleDateString('ko-KR'); };
 const row = (p, sub) => `<li><a href="/spot/${esc(p.id)}" data-id="${esc(p.id)}"><i class="dot" style="background:${COLOR[p.kind]}">${svgIcon(p.kind)}</i><span><b>${esc(p.name)}</b><small>${sub}</small></span></a></li>`;
@@ -87,7 +87,7 @@ function near() {
     const l = map.pts.filter((p) => p.lng > b[0] && p.lng < b[2] && p.lat > b[1] && p.lat < b[3]); $('#near-n').textContent = l.length ? l.length.toLocaleString() + '곳' : '';
     l.sort((p, q) => (p.x - c[0]) ** 2 + (p.y - c[1]) ** 2 - (q.x - c[0]) ** 2 - (q.y - c[1]) ** 2);
     const plain = (p) => p.name === '버려진 건물' || p.name === '동굴 입구', s = l.slice(0, 120); // 이름 있는 곳을 먼저
-    $('#near').innerHTML = l.length ? [...s.filter((p) => !plain(p)), ...s.filter(plain)].slice(0, 30).map((p) => row(p, KINDS[p.kind] + (p.lim ? ' · 들어갈 수 없음' : ''))).join('') : '<li class="empty">이 화면에는 표시된 곳이 없습니다.</li>';
+    $('#near').innerHTML = l.length ? [...s.filter((p) => !plain(p)), ...s.filter(plain)].slice(0, 30).map((p) => row(p, KINDS[p.kind] + (p.lim ? ' · 들어갈 수 없음' : p.digs ? ` · 발굴 ${p.digs}건` : ''))).join('') : '<li class="empty">이 화면에는 표시된 곳이 없습니다.</li>';
   }, 260);
 }
 
@@ -123,23 +123,24 @@ function sheet(s) { document.body.dataset.s = s; $('#panel').style.transform = '
 function show(m) { mode = m; document.body.dataset.m = m; for (const s of $$('#panel > .body > section')) s.hidden = s.id !== 'v-' + m; $('#panel .body').scrollTop = 0; }
 function go(path, push = true) { if (push) history.pushState({ in: 1 }, '', path); const m = path.match(/^\/spot\/([\w-]+)/); m ? openSpot(m[1]) : home(); }
 addEventListener('popstate', () => { endPick(); go(location.pathname, false); });
-function home() { cur = map.sel = null; show('home'); document.title = '트립마킹 - 동굴·폐가·빈집 탐사 지도'; if (phone()) sheet('peek'); near(); map.wake(); }
+function home() { cur = map.sel = null; show('home'); document.title = '트립마킹 - 동굴·폐가·빈집·유물 출토지 탐사 지도'; if (phone()) sheet('peek'); near(); map.wake(); }
 const toast = (t) => { const e = $('#toast'); e.textContent = t; e.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => (e.className = ''), 2600); };
 const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('복사했습니다'); } catch { prompt('길게 눌러 복사하세요', t); } };
 
 // ---------- 장소 보기 ----------
-const SRC = { k: ['공공 자료', '국가유산청 국가유산 검색'], o: ['지도 자료', 'OpenStreetMap 참여자(ODbL)'] };
+const SRC = { k: ['공공 자료', '국가유산청 국가유산 검색'], o: ['지도 자료', 'OpenStreetMap 참여자(ODbL)'], d: ['발굴 기록', '국가유산청 출토유물 국가귀속문화유산 현황, 발굴보고서 제출목록'] };
 async function openSpot(id) {
   const el = $('#v-spot'); show('spot'); let p = all.get(id); cur = id;
   if (p) { paint(p); map.sel = p; fly(p); } else el.innerHTML = '<p class="wait">불러오는 중입니다.</p>';
   if (phone()) sheet('half');
-  const seed = !id.startsWith('u'), [st, api] = await Promise.all([seed ? data('p/' + bucket(id)).then((b) => b[id]).catch(() => null) : null, json('/api/spots/' + id).catch((e) => ({ err: e.message }))]);
+  const seed = !id.startsWith('u'), dig = id[0] === 'd', [st, api] = await Promise.all([seed ? data(dig ? 'd/' + bucket(id, 128) : 'p/' + bucket(id)).then((b) => b[id]).catch(() => null) : null, json('/api/spots/' + id).catch((e) => ({ err: e.message }))]);
   if (cur !== id) return;
+  if (!p && st && dig) { p = make(id, st[5], st[6], st[7], st[8], { digs: st[3].length }); all.set(id, p); }
   if (!p && seed) { await data('places').catch(() => {}); p = all.get(id); }
   if (!p && api.spot) { const s = api.spot; p = make(id, s.kind, s.lat, s.lng, s.name, { user: 1, at: s.at }); all.set(id, p); }
   if (cur !== id) return;
   if (!p) { el.innerHTML = '<div class="pad"><h2>없는 곳입니다</h2><p>지워졌거나 주소가 잘못되었습니다.</p><button class="btn" data-go="/">지도로 돌아가기</button></div>'; return; }
-  const s = api.spot || {}; Object.assign(p, { addr: st ? st[0] : s.addr, body: st ? st[1] : s.body, src: st ? st[2] : 'u', nick: s.nick, at: s.at ?? p.at, list: api.memos || [], err: api.err });
+  const s = api.spot || {}; Object.assign(p, { addr: st ? st[0] : s.addr, body: st ? st[1] : s.body, src: st ? st[2] : 'u', it: dig && st ? st[3] : null, note: dig && st ? st[4] : '', nick: s.nick, at: s.at ?? p.at, list: api.memos || [], err: api.err });
   if (map.sel !== p) { map.sel = p; fly(p); } paint(p, true); map.wake();
   exactAddress(p.lat, p.lng).then((a) => { if (cur === id && (a.road || a.parcel)) { p.road = a.road; p.parcel = a.parcel; paintAddr(p); } });
 }
@@ -148,19 +149,21 @@ const line = (k, v, c) => (v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd><button clas
 const addrRows = (p) => line('도로명', p.road) + line('지번', p.parcel) + (p.parcel ? '' : line('주소', p.addr)) + line('지점번호', gridNo(p.lat, p.lng)) + line('좌표', p.lat.toFixed(6) + ', ' + p.lng.toFixed(6));
 const paintAddr = (p) => { const e = $('#addr'); if (e) e.innerHTML = addrRows(p); };
 const mine = () => store.get('tm.mine', {});
+const digRow = ([y, t, n, ad, era, by, keep]) => `<li><b>${y}</b><span>${esc(t)}<small>${[`유물 ${n.toLocaleString()}점`, era, ad, by && '조사 ' + by, keep && '보관 ' + keep].filter(Boolean).map(esc).join(' · ')}</small></span></li>`;
+const digs = (l) => (l?.length ? `<h3>발굴 기록 <small>${l.length.toLocaleString()}건 · 앞의 숫자는 발굴 허가를 받은 해</small></h3><ul class="digs">${l.slice(0, 12).map(digRow).join('')}</ul>${l.length > 12 ? `<details><summary>나머지 ${l.length - 12}건 보기</summary><ul class="digs">${l.slice(12).map(digRow).join('')}</ul></details>` : ''}` : '');
 function paint(p, done) {
   const n = encodeURIComponent(p.name), at = `${p.lat},${p.lng}`, me = mine()[p.id];
-  const warn = p.lim ? '공개하지 않거나 출입을 막아 둔 곳입니다. 들어갈 수 없습니다.' : p.kind === 1 || p.kind === 2 ? '주인 허락 없이 들어가면 처벌받을 수 있습니다. <a href="/rules/">지킬 것</a>' : p.kind === 0 && p.user ? '처음 찾은 천연동굴은 손대지 말고 30일 안에 신고해야 합니다. <a href="/rules/">신고 방법</a>' : '';
+  const warn = p.lim ? '공개하지 않거나 출입을 막아 둔 곳입니다. 들어갈 수 없습니다.' : p.kind === 1 || p.kind === 2 ? '주인 허락 없이 들어가면 처벌받을 수 있습니다. <a href="/rules/">지킬 것</a>' : p.kind === 0 && p.user ? '처음 찾은 천연동굴은 손대지 말고 30일 안에 신고해야 합니다. <a href="/rules/">신고 방법</a>' : p.kind === 5 ? '허가 없이 땅을 파면 처벌받습니다. 유물을 우연히 찾았다면 그대로 두고 30일 안에 신고하세요. <a href="/rules/#relic">신고 방법과 보상</a>' : p.kind === 6 ? '확인되지 않은 소문입니다. 허가 없이 땅을 파면 처벌받습니다. <a href="/rules/#relic">지킬 것</a>' : '', links = Array.isArray(p.src) ? p.src : null;
   $('#v-spot').innerHTML = `<div class="pad"><button class="back" data-go="/">‹ 지도</button>
-  <p class="tag"><i class="dot" style="background:${COLOR[p.kind]}">${svgIcon(p.kind)}</i>${KINDS[p.kind]}<em>${p.user ? '제보 · 확인 전' : SRC[p.src || p.id[0]]?.[0] || ''}</em></p>
+  <p class="tag"><i class="dot" style="background:${COLOR[p.kind]}">${svgIcon(p.kind)}</i>${KINDS[p.kind]}<em>${p.user ? '제보 · 확인 전' : links ? '기사와 공공 자료' : SRC[p.src || p.id[0]]?.[0] || ''}</em></p>
   <h2>${esc(p.name)}</h2>${warn ? `<p class="warn">${warn}</p>` : ''}
   <dl id="addr">${addrRows(p)}</dl>
   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/to/${n},${at}">카카오맵 길찾기</a><a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/roadview/${at}">로드뷰</a><a class="btn" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.lat.toFixed(6) + ',' + p.lng.toFixed(6))}">네이버지도</a>${navigator.maxTouchPoints > 0 ? `<a class="btn" href="tmap://route?goalx=${p.lng}&goaly=${p.lat}&goalname=${n}">티맵</a>` : ''}<button class="btn" data-share>공유</button></div><p class="by">로드뷰는 찻길에서 가까운 곳만 열립니다.</p>
-  ${p.body ? `<p class="txt">${esc(p.body).replace(/\n/g, '<br>')}</p>` : ''}${p.user && done ? `<p class="by">${esc(p.nick || '이름 없음')} · ${ago(p.at)}</p>` : ''}
+  ${p.body ? `<p class="txt">${esc(p.body).replace(/\n/g, '<br>')}</p>` : ''}${p.note ? `<p class="by">${esc(p.note)}</p>` : ''}${links ? `<p class="by">근거: ${links.map((x) => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(', ')}</p>` : ''}${digs(p.it)}${p.user && done ? `<p class="by">${esc(p.nick || '이름 없음')} · ${ago(p.at)}</p>` : ''}
   <h3>메모 ${p.list?.length || ''}</h3>
   <ul class="memos">${(p.list || []).map((m) => `<li><p>${esc(m.body).replace(/\n/g, '<br>')}</p><small>${esc(m.nick || '이름 없음')} · ${ago(m.at)} ${mine()['m' + m.id] ? `<button data-delmemo="${m.id}">지우기</button>` : `<button data-flag="m${m.id}">신고</button>`}</small></li>`).join('') || `<li class="empty">${p.err ? esc(p.err) : done ? '아직 메모가 없습니다.' : '불러오는 중입니다.'}</li>`}</ul>
   <form id="memo"><textarea name="body" rows="2" maxlength="500" required placeholder="가 본 이야기, 입구 상태, 바뀐 점" aria-label="메모"></textarea><input class="hp" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><div><input name="nick" maxlength="12" placeholder="별명 (안 적어도 됨)" aria-label="별명" value="${esc(store.get('tm.nick', ''))}"><button class="btn main">메모 남기기</button></div><p class="err" role="alert"></p></form>
-  <p class="foot-s">${p.user ? (me ? '<button data-del>내 제보 지우기</button>' : `<button data-flag="${p.id}">이 제보 신고</button>`) : `자료: ${SRC[p.id[0]]?.[1] || ''}`}</p></div>`;
+  <p class="foot-s">${p.user ? (me ? '<button data-del>내 제보 지우기</button>' : `<button data-flag="${p.id}">이 제보 신고</button>`) : links && !p.it?.length ? '' : `자료: ${SRC[p.id[0]]?.[1] || ''}`}</p></div>`;
 }
 
 // ---------- 제보 ----------
@@ -223,7 +226,8 @@ const q = $('#q'), box = $('#hits'); let qn = 0, qt;
 async function search() {
   const s = q.value.trim(), n = ++qn; if (!s) { box.hidden = true; return; } const out = [], pt = parsePoint(s), key = s.replace(/\s/g, '');
   if (pt) out.push({ t: s, u: '이 위치로 가기', lat: pt[0], lng: pt[1], z: 17 });
-  for (const p of all.values()) if (p.name.replace(/\s/g, '').includes(key)) { out.push({ t: p.name, u: KINDS[p.kind], id: p.id, k: p.kind }); if (out.length > 5) break; }
+  for (const p of all.values()) if (p.name.replace(/\s/g, '').includes(key)) out.push({ t: p.name, u: KINDS[p.kind] + (p.digs ? ` · 발굴 ${p.digs}건` : ''), id: p.id, k: p.kind, r: p.digs === undefined ? -1 : -p.digs / 1e3 });
+  out.sort((a, b) => (a.r === undefined ? -9 : a.r === -1 ? -2 : a.r) - (b.r === undefined ? -9 : b.r === -1 ? -2 : b.r)).splice(6);
   const ad = await data('adm').catch(() => []), words = s.split(/\s+/), spots = [];
   for (const [, name, b, dongs] of ad) { const sgg = words.every((w) => name.includes(w)); if (sgg) spots.push({ t: name, u: '시군구', lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2, z: 11, r: name.length }); if (spots.length < 60) for (const [d, x, y] of dongs) if (d.includes(words.at(-1)) && words.slice(0, -1).every((w) => name.includes(w))) spots.push({ t: name + ' ' + d, u: '읍면동', lat: y, lng: x, z: 13, r: 20 + d.length }); }
   out.push(...spots.sort((a, b) => a.r - b.r).slice(0, 6));
