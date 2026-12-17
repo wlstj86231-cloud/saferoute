@@ -39,8 +39,8 @@ export async function findRegion(idx, load, lat, lng) {
   for (let i = 0; i < hit.length; i++) for (const [name, b, polys] of all[i]) if (lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3] && polys.some((p) => inside(p, X, Y))) return hit[i][1] + ' ' + name;
   return '';
 }
-// 앞의 REPORT개만 이용자가 올릴 수 있다. 유물과 보물 소문은 공개 자료와 기사로만 채운다.
-export const KINDS = ['동굴', '폐가', '빈집', '미지·옛터', '메모', '유물·보물', '보물 소문'], REPORT = 5;
+// 앞의 REPORT개만 이용자가 올릴 수 있다. 유물과 의심 가는 곳은 공개 자료와 기사로만 채운다.
+export const KINDS = ['동굴', '폐가', '빈집', '미지·옛터', '메모', '유물·보물', '의심 가는 곳'], REPORT = 5;
 export const TUNNEL = /땅굴|남침|북한\s*굴/;
 // 공개하면 안 되는 내용. 제보와 메모에 똑같이 적용한다.
 export function refuse(t) {

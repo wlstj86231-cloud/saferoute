@@ -140,7 +140,7 @@ async function openSpot(id) {
   if (!p && api.spot) { const s = api.spot; p = make(id, s.kind, s.lat, s.lng, s.name, { user: 1, at: s.at }); all.set(id, p); }
   if (cur !== id) return;
   if (!p) { el.innerHTML = '<div class="pad"><h2>없는 곳입니다</h2><p>지워졌거나 주소가 잘못되었습니다.</p><button class="btn" data-go="/">지도로 돌아가기</button></div>'; return; }
-  const s = api.spot || {}; Object.assign(p, { addr: st ? st[0] : s.addr, body: st ? st[1] : s.body, src: st ? st[2] : 'u', it: dig && st ? st[3] : null, note: dig && st ? st[4] : '', nick: s.nick, at: s.at ?? p.at, list: api.memos || [], err: api.err });
+  const s = api.spot || {}; Object.assign(p, { addr: st ? st[0] : s.addr, body: st ? st[1] : s.body, src: st ? st[2] : 'u', it: dig && st ? st[3] : null, note: dig && st ? st[4] : '', grp: dig && st ? st[9] : '', nick: s.nick, at: s.at ?? p.at, list: api.memos || [], err: api.err });
   if (map.sel !== p) { map.sel = p; fly(p); } paint(p, true); map.wake();
   exactAddress(p.lat, p.lng).then((a) => { if (cur === id && (a.road || a.parcel)) { p.road = a.road; p.parcel = a.parcel; paintAddr(p); } });
 }
@@ -153,9 +153,9 @@ const digRow = ([y, t, n, ad, era, by, keep]) => `<li><b>${y}</b><span>${esc(t)}
 const digs = (l) => (l?.length ? `<h3>발굴 기록 <small>${l.length.toLocaleString()}건 · 앞의 숫자는 발굴 허가를 받은 해</small></h3><ul class="digs">${l.slice(0, 12).map(digRow).join('')}</ul>${l.length > 12 ? `<details><summary>나머지 ${l.length - 12}건 보기</summary><ul class="digs">${l.slice(12).map(digRow).join('')}</ul></details>` : ''}` : '');
 function paint(p, done) {
   const n = encodeURIComponent(p.name), at = `${p.lat},${p.lng}`, me = mine()[p.id];
-  const warn = p.lim ? '공개하지 않거나 출입을 막아 둔 곳입니다. 들어갈 수 없습니다.' : p.kind === 1 || p.kind === 2 ? '주인 허락 없이 들어가면 처벌받을 수 있습니다. <a href="/rules/">지킬 것</a>' : p.kind === 0 && p.user ? '처음 찾은 천연동굴은 손대지 말고 30일 안에 신고해야 합니다. <a href="/rules/">신고 방법</a>' : p.kind === 5 ? '허가 없이 땅을 파면 처벌받습니다. 유물을 우연히 찾았다면 그대로 두고 30일 안에 신고하세요. <a href="/rules/#relic">신고 방법과 보상</a>' : p.kind === 6 ? '확인되지 않은 소문입니다. 허가 없이 땅을 파면 처벌받습니다. <a href="/rules/#relic">지킬 것</a>' : '', links = Array.isArray(p.src) ? p.src : null;
+  const warn = p.lim ? '공개하지 않거나 출입을 막아 둔 곳입니다. 들어갈 수 없습니다.' : p.kind === 1 || p.kind === 2 ? '주인 허락 없이 들어가면 처벌받을 수 있습니다. <a href="/rules/">지킬 것</a>' : p.kind === 0 && p.user ? '처음 찾은 천연동굴은 손대지 말고 30일 안에 신고해야 합니다. <a href="/rules/">신고 방법</a>' : p.kind === 5 ? '허가 없이 땅을 파면 처벌받습니다. 유물을 우연히 찾았다면 그대로 두고 30일 안에 신고하세요. <a href="/rules/#relic">신고 방법과 보상</a>' : p.kind === 6 ? '아직 확인되지 않은 곳입니다. 허가 없이 땅을 파거나 물속을 뒤지면 처벌받습니다. <a href="/rules/#relic">지킬 것</a>' : '', links = Array.isArray(p.src) ? p.src : null;
   $('#v-spot').innerHTML = `<div class="pad"><button class="back" data-go="/">‹ 지도</button>
-  <p class="tag"><i class="dot" style="background:${COLOR[p.kind]}">${svgIcon(p.kind)}</i>${KINDS[p.kind]}<em>${p.user ? '제보 · 확인 전' : links ? '기사와 공공 자료' : SRC[p.src || p.id[0]]?.[0] || ''}</em></p>
+  <p class="tag"><i class="dot" style="background:${COLOR[p.kind]}">${svgIcon(p.kind)}</i>${KINDS[p.kind]}<em>${p.user ? '제보 · 확인 전' : links ? p.grp || '기사와 공공 자료' : SRC[p.src || p.id[0]]?.[0] || ''}</em></p>
   <h2>${esc(p.name)}</h2>${warn ? `<p class="warn">${warn}</p>` : ''}
   <dl id="addr">${addrRows(p)}</dl>
   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/to/${n},${at}">카카오맵 길찾기</a><a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/roadview/${at}">로드뷰</a><a class="btn" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.lat.toFixed(6) + ',' + p.lng.toFixed(6))}">네이버지도</a>${navigator.maxTouchPoints > 0 ? `<a class="btn" href="tmap://route?goalx=${p.lng}&goaly=${p.lat}&goalname=${n}">티맵</a>` : ''}<button class="btn" data-share>공유</button></div><p class="by">로드뷰는 찻길에서 가까운 곳만 열립니다.</p>

@@ -1,8 +1,8 @@
-"""2000년 이후 유물이 나온 곳과 보물 소문이 있는 곳을 사이트용으로 묶는다.
+"""2000년 이후 유물이 나온 곳과 의심 가는 곳을 사이트용으로 묶는다.
 data-src/digs.json (깃에 넣지 않음)  국가유산청 '출토유물 국가귀속문화유산 현황'(2026-09-09)과 '발굴보고서 제출목록'(2023-06-30)에
                                   동네·유산 좌표를 맞춘 것. 한 줄 = [종류, 시군구코드, 이름, 위도, 경도, 허가 연도, 유적명, 점수, 지번, 시대, 조사기관, 보관기관]
                                   종류: g 동네 가운데, k 유적·시설 자리, s 시군구까지만 앎
-src/picks.json                    이름난 출토지와 보물 소문. 글은 직접 썼고 근거 주소(s)를 함께 둔다
+src/picks.json                    이름난 출토지(k 5)와 의심 가는 곳(k 6, g는 갈래). 글은 직접 썼고 근거 주소(s)를 함께 둔다
 → site/data/digs.json (지도용), site/data/d/{0..127}.json (한 곳씩 볼 때)
 """
 import json, math, re, hashlib, glob, os, collections
@@ -87,11 +87,11 @@ def bucket(i):
     h = 0
     for c in i: h = (h * 31 + ord(c)) & 0xffffffff
     return h % 128
-def put(i, k, la, lo, name, addr, body, src, it, note):
+def put(i, k, la, lo, name, addr, body, src, it, note, grp=''):
     it = sorted(it, key=lambda x: (-x[0], x[1])); assert i not in B[bucket(i)], i
-    rows.append([i, k, la, lo, name, len(it)]); B[bucket(i)][i] = [addr, body, src, it, note, k, la, lo, name]
+    rows.append([i, k, la, lo, name, len(it)]); B[bucket(i)][i] = [addr, body, src, it, note, k, la, lo, name] + ([grp] if grp else [])
 han = lambda v: f'{v:,}'
-for p in picks: la, lo = settle(*p['p']); put(sid('p', p['n']), p['k'], la, lo, p['n'], p['a'], p['t'], p['s'], p['it'], '')
+for p in picks: la, lo = settle(*p['p']); put(sid('p', p['n']), p['k'], la, lo, p['n'], p['a'], p['t'], p['s'], p['it'], '', p.get('g', ''))
 NOTE = {'g': '표시는 이 동네의 가운데입니다. 실제로 발굴한 자리는 아래 이름으로 찾아야 합니다.', 'k': '표시는 유적이 있는 자리입니다. 발굴한 지점과는 조금 다를 수 있습니다.', 's': '공공 자료에 동네 이름이 없어 한데 모아 둔 목록입니다. 표시 자리는 실제 발굴한 자리와 관계가 없습니다.'}
 for key, g in sorted(left.items(), key=lambda x: -len(x[1]['it'])):
     it = g['it']; y = [i[0] for i in it]; n = sum(i[2] for i in it); la, lo = settle(g['la'], g['lo'])
